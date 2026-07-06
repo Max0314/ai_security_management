@@ -1,6 +1,7 @@
 # Python
 __pycache__/
 *.py[cod]
+*.egg-info/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
@@ -11,7 +12,12 @@ venv/
 node_modules/
 dist/
 .vite/
+*.tsbuildinfo
 coverage/
+
+# Generated TypeScript config output
+frontend/vite.config.js
+frontend/vite.config.d.ts
 
 # Environment
 .env
