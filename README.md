@@ -50,4 +50,6 @@ http://localhost:8080/oauth/dingtalk/callback
 ## 方案文档
 
 - `docs/ai-compliance-platform-technical-plan.md`
+- `docs/deployment.md`
 - `docs/superpowers/plans/2026-07-06-ai-security-platform-bootstrap.md`
+- `docs/superpowers/plans/2026-07-07-responsive-drilldown-and-search.md`
