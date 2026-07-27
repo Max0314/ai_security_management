@@ -394,6 +394,7 @@ class DetectionService:
             findings,
             key=lambda item: (
                 item.end == item.start,
+                item.rule.decision_mode != "enforce",
                 item.rule.priority,
                 -LEVEL_SCORE[item.rule.data_level],
                 -(item.end - item.start),
