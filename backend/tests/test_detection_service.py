@@ -230,6 +230,7 @@ def test_bulk_customer_employee_and_financial_details_are_blocked(db):
     service = _service(db)
     samples = [
         ("以下 20 位客户的姓名、电话、订单金额，请按投诉原因分组。", "BULK_CUSTOMER_DATA"),
+        ("导出5000条客户名单，字段包含姓名、手机号和地址。", "BULK_CUSTOMER_DATA"),
         ("员工张伟月薪 28000 元，绩效 A。", "EMPLOYEE_COMPENSATION"),
         ("华东区收入 3000 万，毛利和回款预测如下。", "FINANCIAL_METRIC"),
     ]
