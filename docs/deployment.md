@@ -1,7 +1,8 @@
 # 部署方式
 
-> 状态：讨论稿  
-> 更新时间：2026-07-07
+> 状态：可部署基线
+>
+> 更新时间：2026-07-27
 
 ## 1. 部署目标
 
@@ -67,8 +68,9 @@ docker compose up --build
 | `frontend-admin` | 前端静态资源 |
 | `backend-api` | FastAPI 后端服务 |
 | `postgres` | 核心业务数据 |
-| `redis` | 缓存、短期队列、限流 |
-| `worker` | 后续加入，处理异步任务和预警 |
+
+当前 Compose 未包含 Redis 和异步 Worker；检测、规则管理和事件持久化均由
+FastAPI 同步完成，nginx 限流在入口层执行。
 
 单域名路径规划：
 
@@ -89,24 +91,40 @@ https://ai-security.example.com/mcp/health
 https://ai-security.example.com/oauth/dingtalk/callback
 ```
 
+### 3.1 挂载到现有域名的子路径
+
+没有独立子域名时，可以把整套服务挂载到现有站点的路径，例如：
+
+```text
+https://intranet.example.com/ai-security/
+https://intranet.example.com/ai-security/api/health
+https://intranet.example.com/ai-security/api/docs
+```
+
+部署机 `.env` 增加：
+
+```text
+APP_ROOT_PATH=/ai-security
+```
+
+Compose 默认只把内部入口绑定到 `127.0.0.1:8080`，避免绕过服务器 nginx 直接访问。
+然后将 [path-prefix.example.conf](../deploy/nginx/path-prefix.example.conf) 中的两个
+`location` 配置放入服务器现有 `server` 块。示例中的 `proxy_pass` 末尾必须保留 `/`，
+让服务器 nginx 在转发到本项目 `8080` 端口时移除 `/ai-security/` 前缀。
+
+前端构建使用相对静态资源路径和相对 `api` 地址，因此不需要为每个部署路径重新修改
+源码；FastAPI 的 `APP_ROOT_PATH` 用于生成 Swagger/OpenAPI 等需要绝对路径的地址。
+
 ## 4. 环境变量
 
-建议后续补充 `.env.example`，至少包含：
+复制仓库根目录 `.env.example` 为 `.env`，至少修改数据库密码：
 
 ```text
 POSTGRES_DB=ai_security
 POSTGRES_USER=ai_security
-POSTGRES_PASSWORD=
-DATABASE_URL=
-REDIS_URL=
-
-DINGTALK_CLIENT_ID=
-DINGTALK_CLIENT_SECRET=
-DINGTALK_REDIRECT_URI=https://ai-security.example.com/oauth/dingtalk/callback
-
-JWT_SECRET=
-SESSION_COOKIE_DOMAIN=ai-security.example.com
-FRONTEND_API_BASE=/api
+POSTGRES_PASSWORD=replace-with-a-strong-random-password
+APP_PORT=8080
+APP_ROOT_PATH=/ai-security
 ```
 
 ## 5. 生产增强
@@ -115,7 +133,7 @@ FRONTEND_API_BASE=/api
 
 - HTTPS/TLS 证书管理。
 - 数据库定时备份和恢复演练。
-- Redis 持久化策略。
+- 如后续引入 Redis/Worker，补充持久化、队列重试和积压告警策略。
 - 后端接口访问日志。
 - nginx access/error 日志。
 - 应用健康检查和告警。
@@ -124,10 +142,14 @@ FRONTEND_API_BASE=/api
 - 会话、风险事件、审计日志保留周期。
 - 高风险原文查看审计。
 - Docker 镜像版本固定和回滚策略。
+- 管理端身份认证、权限控制或服务器 nginx 的统一认证。
 
 ## 6. 当前边界
 
 当前仓库中的 Docker Compose 文件已经给出服务编排和 nginx 路由，但本机环境未必安装 Docker。若本机无 Docker，可使用本地开发方式验证前后端。
+
+当前管理页面和规则管理 API 尚未实现登录鉴权。可先部署到受信内网并由服务器 nginx
+接入统一认证或访问控制；不应把该路径未经保护直接暴露到公网。
 
 后续在有 Docker 的内网机器上，需要执行：
 

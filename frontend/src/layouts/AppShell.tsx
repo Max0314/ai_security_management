@@ -5,10 +5,9 @@ import {
   DashboardOutlined,
   KeyOutlined,
   SafetyOutlined,
-  SettingOutlined,
-  TeamOutlined
+  SettingOutlined
 } from "@ant-design/icons";
-import { Avatar, Badge, Button, Layout, Menu, Space, Typography } from "antd";
+import { Avatar, Badge, Layout, Menu, Typography } from "antd";
 import type { MenuProps } from "antd";
 import type { ReactNode } from "react";
 
@@ -23,42 +22,54 @@ interface AppShellProps {
 }
 
 const menuItems: MenuProps["items"] = [
-  { key: "dashboard", icon: <DashboardOutlined />, label: "总览看板" },
-  { key: "plugins", icon: <ApiOutlined />, label: "插件管理" },
+  { key: "dashboard", icon: <DashboardOutlined />, label: "总览" },
+  { key: "rules", icon: <KeyOutlined />, label: "规则与检测" },
   { key: "risks", icon: <AlertOutlined />, label: "风险事件" },
-  { key: "rules", icon: <KeyOutlined />, label: "规则管理" },
-  { key: "audit", icon: <AuditOutlined />, label: "会话审计" },
+  { key: "audit", icon: <AuditOutlined />, label: "审计记录" },
+  { key: "plugins", icon: <ApiOutlined />, label: "接入管理" },
   { key: "settings", icon: <SettingOutlined />, label: "系统设置" }
 ];
 
 export function AppShell({ activePage, onPageChange, children }: AppShellProps) {
   return (
     <Layout className="app-shell">
-      <Header className="app-header">
+      <Sider width={216} className="app-sidebar">
         <div className="brand-block">
           <div className="brand-mark">
             <SafetyOutlined />
           </div>
-          <div>
-            <Typography.Text strong>AI 输入侧合规治理平台</Typography.Text>
-            <Typography.Text type="secondary">Codex / neocoder 接入试点</Typography.Text>
+          <div className="brand-copy">
+            <Typography.Text strong>AI 安全网关</Typography.Text>
+            <Typography.Text type="secondary">Data Guard</Typography.Text>
           </div>
         </div>
-        <Space size={16}>
-          <Badge status="processing" text="内网试点环境" />
-          <Button icon={<TeamOutlined />}>钉钉登录</Button>
-          <Avatar style={{ backgroundColor: "#2563eb" }}>安</Avatar>
-        </Space>
-      </Header>
+        <Menu
+          mode="inline"
+          selectedKeys={[activePage]}
+          items={menuItems}
+          onClick={(item) => onPageChange(item.key as PageKey)}
+        />
+        <div className="sidebar-status">
+          <Badge status="success" />
+          <div>
+            <Typography.Text>检测服务正常</Typography.Text>
+            <Typography.Text type="secondary">确定性规则引擎</Typography.Text>
+          </div>
+        </div>
+      </Sider>
       <Layout>
-        <Sider width={240} className="app-sidebar">
-          <Menu
-            mode="inline"
-            selectedKeys={[activePage]}
-            items={menuItems}
-            onClick={(item) => onPageChange(item.key as PageKey)}
-          />
-        </Sider>
+        <Header className="app-header">
+          <div>
+            <Typography.Text className="header-eyebrow">研发数据安全治理</Typography.Text>
+          </div>
+          <div className="header-account">
+            <div>
+              <Typography.Text>本机演示管理员</Typography.Text>
+              <Typography.Text type="secondary">安全运营</Typography.Text>
+            </div>
+            <Avatar>管</Avatar>
+          </div>
+        </Header>
         <Content className="app-main">
           <main className="page-shell">{children}</main>
         </Content>

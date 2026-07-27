@@ -19,7 +19,7 @@ const toneClass = {
 
 export function MetricCard({ title, value, suffix, icon, tone, note }: MetricCardProps) {
   return (
-    <Card className="surface-card metric-card" bordered={false}>
+    <Card className="surface-card metric-card" variant="borderless">
       <div className="metric-card-head">
         <div className={toneClass[tone]}>{icon}</div>
         <Typography.Text type="secondary">{note}</Typography.Text>

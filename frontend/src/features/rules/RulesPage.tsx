@@ -1,33 +1,66 @@
-import { Card, Switch, Table, Tag } from "antd";
-import { useEffect, useState } from "react";
+import { App as AntApp, Tabs } from "antd";
+import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "../../components/PageHeader";
-import { RiskTag } from "../../components/RiskTag";
 import { api } from "../../lib/api";
-import type { RuleRecord } from "../../types";
+import type { PolicyMatrixRow, RuleRecord } from "../../types";
+import { DetectionWorkbench } from "./DetectionWorkbench";
+import { PolicyMatrixPanel } from "./PolicyMatrixPanel";
+import { RuleLibrary } from "./RuleLibrary";
 
 export function RulesPage() {
-  const [rows, setRows] = useState<RuleRecord[]>([]);
+  const { message } = AntApp.useApp();
+  const [rules, setRules] = useState<RuleRecord[]>([]);
+  const [policyRows, setPolicyRows] = useState<PolicyMatrixRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const refreshRules = useCallback(async () => {
+    setLoading(true);
+    try {
+      setRules(await api.rules());
+    } catch (error) {
+      void message.error(error instanceof Error ? error.message : "规则加载失败");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    void api.rules().then(setRows);
-  }, []);
+    void refreshRules();
+    void api
+      .policyMatrix()
+      .then(setPolicyRows)
+      .catch((error) =>
+        message.error(error instanceof Error ? error.message : "分级策略加载失败")
+      );
+  }, [refreshRules]);
 
   return (
     <>
-      <PageHeader title="规则管理" description="管理敏感词、正则、密钥检测、DLP 适配和 AI 分类策略。" />
-      <Card className="surface-card" bordered={false}>
-        <Table
-          rowKey="id"
-          dataSource={rows}
-          columns={[
-            { title: "规则编码", dataIndex: "code" },
-            { title: "名称", dataIndex: "name" },
-            { title: "分类", dataIndex: "category", render: (value) => <Tag>{value}</Tag> },
-            { title: "等级", dataIndex: "severity", render: (level) => <RiskTag level={level} /> },
-            { title: "启用", dataIndex: "enabled", render: (enabled) => <Switch checked={enabled} /> }
-          ]}
-        />
-      </Card>
+      <PageHeader
+        title="规则与检测"
+        description="在信息发给外部模型之前，完成确定性识别、分级、处置和脱敏复检。"
+      />
+      <Tabs
+        className="rules-page-tabs"
+        defaultActiveKey="workbench"
+        items={[
+          {
+            key: "workbench",
+            label: "检测实验台",
+            children: <DetectionWorkbench onScanned={() => void refreshRules()} />
+          },
+          {
+            key: "library",
+            label: `规则库 · ${rules.length}`,
+            children: <RuleLibrary rules={rules} loading={loading} refresh={refreshRules} />
+          },
+          {
+            key: "policy",
+            label: "分级策略",
+            children: <PolicyMatrixPanel rows={policyRows} />
+          }
+        ]}
+      />
     </>
   );
 }

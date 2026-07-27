@@ -57,12 +57,12 @@ export function DashboardPage() {
       </Row>
       <Row gutter={[16, 16]} className="page-row">
         <Col xs={24} xl={16}>
-          <Card className="surface-card" title="近 6 日风险与会话趋势" bordered={false}>
+          <Card className="surface-card" title="近 6 日风险与会话趋势" variant="borderless">
             <ReactECharts option={chartOption} style={{ height: 340 }} />
           </Card>
         </Col>
         <Col xs={24} xl={8}>
-          <Card className="surface-card" title="处置优先级" bordered={false}>
+          <Card className="surface-card" title="处置优先级" variant="borderless">
             <div className="risk-priority">
               <div>
                 <Typography.Text type="secondary">严重</Typography.Text>
@@ -83,7 +83,7 @@ export function DashboardPage() {
           </Card>
         </Col>
       </Row>
-      <Card className="surface-card page-row" title="最新风险事件" bordered={false}>
+      <Card className="surface-card page-row" title="最新风险事件" variant="borderless">
         <Table
           rowKey="id"
           size="middle"
