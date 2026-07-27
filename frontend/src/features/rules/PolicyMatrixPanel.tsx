@@ -14,7 +14,8 @@ export function PolicyMatrixPanel({ rows }: { rows: PolicyMatrixRow[] }) {
       <Alert
         type="warning"
         showIcon
-        title="账号口令、API Key、私钥和会话令牌不受矩阵“允许”项影响，禁止进入任何模型明文上下文。"
+        title="T1 先按等级矩阵确定基线，再结合类别和可脱敏性调整：单个联系方式可脱敏，身份证、银行卡、批量明细和凭据仍阻断。"
+        description="账号口令、API Key、私钥和会话令牌不受矩阵“允许”项影响，禁止进入任何模型明文上下文。"
       />
       <Table
         className="policy-table"
@@ -68,7 +69,9 @@ export function PolicyMatrixPanel({ rows }: { rows: PolicyMatrixRow[] }) {
         <ol>
           <li>凭据、密钥、私钥与会话材料：无条件阻断并预警。</li>
           <li>不可解析、加密或超过扫描上限的文件：扫描不完整即阻断。</li>
-          <li>规则默认处置可以提高矩阵要求，但不能降低绝对禁止规则。</li>
+          <li>单个手机号、姓名、地址等可可靠替换的内容：T1 下脱敏后允许。</li>
+          <li>身份证、银行卡、批量客户、人事薪酬和经营明细：T1 下继续阻断。</li>
+          <li>无上下文高熵字符串仅观察；字段、Bearer 或厂商格式命中后再升级为凭据。</li>
           <li>模型输出侧将“阻断”转换为“展示前脱敏”，并保留预警和审计。</li>
         </ol>
       </div>
