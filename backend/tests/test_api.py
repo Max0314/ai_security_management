@@ -181,9 +181,14 @@ def test_rule_catalog_contains_complete_system_baseline(client):
 
     assert response.status_code == 200
     rules = response.json()
-    assert len(rules) == 23
+    assert len(rules) == 28
     assert all(rule["isSystem"] for rule in rules)
     assert {
+        "BEARER_TOKEN",
+        "BULK_CUSTOMER_DATA",
+        "EMPLOYEE_COMPENSATION",
+        "FINANCIAL_METRIC",
+        "INTERNAL_DOMAIN",
         "PRIVATE_KEY",
         "ACCESS_TOKEN",
         "CN_ID_CARD",

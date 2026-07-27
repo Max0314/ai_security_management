@@ -46,6 +46,7 @@ export const categoryLabels: Record<string, string> = {
   manufacturing: "制造工艺",
   business_confidential: "经营敏感",
   customer_data: "客户数据",
+  employee_data: "员工与人事数据",
   source_code: "业务代码",
   possible_secret: "疑似秘密",
   general: "一般信息"

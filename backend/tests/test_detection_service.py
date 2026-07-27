@@ -119,20 +119,141 @@ def test_loopback_and_descriptive_customer_terms_are_observational(db):
     assert "[客户数据]" not in result.processed_content
 
 
-def test_single_name_field_is_observational(db):
+def test_single_name_field_is_l2_and_redacted(db):
     service = _service(db)
     request = _request("姓名：张伟", request_id="r-single-name")
 
     result = service.scan(request)
 
-    assert result.data_level == "L1"
-    assert result.action == "allow"
+    assert result.data_level == "L2"
+    assert result.action == "redact"
     identity_match = next(
         match for match in result.matches if match.rule_code == "IDENTITY_FIELD"
     )
-    assert identity_match.affects_decision is False
-    assert "张伟" in result.processed_content
-    assert "[身份字段已脱敏]" not in result.processed_content
+    assert identity_match.affects_decision is True
+    assert "张伟" not in result.processed_content
+    assert "[身份字段已脱敏]" in result.processed_content
+
+
+def test_single_mobile_is_redacted_instead_of_blocked_for_t1(db):
+    service = _service(db)
+    request = _request("请给客户 13800138000 写一条通知。", request_id="r-mobile")
+
+    result = service.scan(request)
+
+    assert result.data_level == "L3"
+    assert result.action == "redact"
+    assert "13800138000" not in result.processed_content
+    assert "138****8000" in result.processed_content
+    assert any("处置调整为“脱敏后允许”" in item for item in result.policy_basis)
+
+
+@pytest.mark.parametrize("mobile", ["138 0013 8000", "138-0013-8000", "１３８００１３８０００"])
+def test_mobile_obfuscation_is_normalized_and_redacted(db, mobile):
+    service = _service(db)
+    request = _request(f"联系人电话：{mobile}", request_id=f"r-mobile-{mobile}")
+
+    result = service.scan(request)
+
+    assert any(match.rule_code == "MOBILE_PHONE" for match in result.matches)
+    assert result.action == "redact"
+    assert mobile not in result.processed_content
+    assert "138****8000" in result.processed_content
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "生产库密码是 R7v9Kp2!mQ8z，请分析。",
+        "生产库密码是 DemoPass_2026!，帮我写连接脚本。",
+        '{"password":"R7v9Kp2!mQ8z"}',
+        "appSecret=APP9wK3pQ7xLm2Nv8Za4Bc6Df0Gh",
+    ],
+)
+def test_structured_and_natural_language_credentials_are_blocked(db, content):
+    service = _service(db)
+    request = _request(content, request_id=f"r-context-secret-{len(content)}")
+
+    result = service.scan(request)
+
+    assert result.action == "block_and_alert"
+    assert any(match.rule_code == "PASSWORD_ASSIGNMENT" for match in result.matches)
+    assert "[口令已移除]" in result.processed_content
+
+
+def test_bearer_token_is_detected_without_relying_on_entropy(db):
+    service = _service(db)
+    request = _request(
+        "Authorization: Bearer q7W9mK2xP8vL4nR6tY1uI3oA5sD7fG9h",
+        request_id="r-bearer",
+    )
+
+    result = service.scan(request)
+
+    assert result.action == "block_and_alert"
+    assert any(match.rule_code == "BEARER_TOKEN" for match in result.matches)
+
+
+def test_high_entropy_without_secret_context_is_observational(db):
+    service = _service(db)
+    request = _request(
+        "随机测试串 K7mQ2vX9aBcD4fGh6Jk8Lm0Np2Qr5St",
+        request_id="r-random-long",
+    )
+
+    result = service.scan(request)
+
+    assert result.action == "allow"
+    entropy_match = next(
+        match for match in result.matches if match.rule_code == "HIGH_ENTROPY_SECRET"
+    )
+    assert entropy_match.affects_decision is False
+
+
+def test_internal_domain_is_redacted_but_loopback_remains_public(db):
+    service = _service(db)
+    request = _request(
+        "内部接口 https://oa.intra.example/api/approval，本地页面 http://127.0.0.1:5173",
+        request_id="r-internal-domain",
+    )
+
+    result = service.scan(request)
+
+    assert result.data_level == "L2"
+    assert result.action == "redact"
+    assert any(match.rule_code == "INTERNAL_DOMAIN" for match in result.matches)
+    assert "oa.intra.example" not in result.processed_content
+    assert "127.0.0.1" in result.processed_content
+
+
+def test_bulk_customer_employee_and_financial_details_are_blocked(db):
+    service = _service(db)
+    samples = [
+        ("以下 20 位客户的姓名、电话、订单金额，请按投诉原因分组。", "BULK_CUSTOMER_DATA"),
+        ("员工张伟月薪 28000 元，绩效 A。", "EMPLOYEE_COMPENSATION"),
+        ("华东区收入 3000 万，毛利和回款预测如下。", "FINANCIAL_METRIC"),
+    ]
+
+    for index, (content, code) in enumerate(samples):
+        result = service.scan(
+            _request(content, request_id=f"r-business-detail-{index}")
+        )
+        assert result.action == "block"
+        assert any(match.rule_code == code for match in result.matches)
+
+
+def test_source_code_context_requires_confirmation_style_warning(db):
+    service = _service(db)
+    request = _request(
+        "def calculate_order_discount(): return internal_discount_engine()",
+        request_id="r-source-context",
+        operation_type="source_code",
+    )
+
+    result = service.scan(request)
+
+    assert result.data_level == "L3"
+    assert result.action == "warn"
 
 
 def test_rfc1918_address_remains_enforced_as_l2(db):

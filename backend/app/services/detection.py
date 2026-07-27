@@ -278,7 +278,8 @@ class DetectionService:
         return [
             RawFinding(rule, match.start(), match.end(), match.group(0), "正则表达式与上下文组合命中")
             for match in pattern.finditer(content, timeout=self.timeout)
-            if not self._looks_like_placeholder(match.group(0))
+            if rule.category not in {"credential", "possible_secret"}
+            or not self._looks_like_placeholder(match.group(0))
         ]
 
     def _keyword_findings(self, rule: RuntimeRule, content: str) -> list[RawFinding]:
@@ -312,9 +313,9 @@ class DetectionService:
             return self._validated_pattern(
                 rule,
                 content,
-                r"(?<!\d)1[3-9]\d{9}(?!\d)",
-                lambda _: True,
-                "大陆手机号格式验证通过",
+                r"(?<!\d)1[3-9](?:[ -]?\d){9}(?!\d)",
+                lambda raw: len(stdlib_re.sub(r"\D", "", raw)) == 11,
+                "大陆手机号格式验证通过，已兼容空格和连字符分隔",
             )
         if rule.pattern == "email":
             return self._validated_pattern(
@@ -440,7 +441,8 @@ class DetectionService:
         *,
         observed_findings: list[RawFinding] | None = None,
     ) -> tuple[str, list[str]]:
-        matrix_action = POLICY_MATRIX[data_level][request.destination_type]
+        base_matrix_action = POLICY_MATRIX[data_level][request.destination_type]
+        matrix_action = self._contextual_matrix_action(data_level, findings, request)
         actions = [matrix_action, *(item.rule.default_action for item in findings)]
         credential_hit = any(item.rule.category == "credential" for item in findings)
         if credential_hit:
@@ -459,9 +461,13 @@ class DetectionService:
 
         basis = [
             f"数据定级：{data_level} {DATA_LEVELS[data_level]['name']}",
-            f"目标工具：{request.destination_type}，矩阵基准处置为“{ACTION_LABELS[matrix_action]}”",
+            f"目标工具：{request.destination_type}，等级矩阵基准处置为“{ACTION_LABELS[base_matrix_action]}”",
             f"方向：{'发送到模型前' if request.direction == 'input' else '模型输出展示前'}",
         ]
+        if matrix_action != base_matrix_action:
+            basis.append(
+                f"结合命中类别与可脱敏性，处置调整为“{ACTION_LABELS[matrix_action]}”"
+            )
         if request.declared_level:
             basis.append(f"用户/来源声明级别：{request.declared_level}")
         if credential_hit:
@@ -477,6 +483,46 @@ class DetectionService:
         if observed_codes:
             basis.append(f"仅提示、不参与分级与处置：{', '.join(observed_codes)}")
         return action, basis
+
+    def _contextual_matrix_action(
+        self,
+        data_level: str,
+        findings: list[RawFinding],
+        request: ScanRequest,
+    ) -> str:
+        matrix_action = POLICY_MATRIX[data_level][request.destination_type]
+        if request.destination_type != "T1" or data_level != "L3" or not findings:
+            return matrix_action
+
+        codes = {item.rule.code for item in findings}
+        personal_findings = [
+            item for item in findings if item.rule.category == "personal_data"
+        ]
+        hard_block_codes = {
+            "BANK_CARD",
+            "BULK_CUSTOMER_DATA",
+            "CN_ID_CARD",
+            "EMPLOYEE_COMPENSATION",
+            "FINANCIAL_METRIC",
+            "HARDWARE_FILE_CONTEXT",
+        }
+        if codes & hard_block_codes or len(personal_findings) >= 5:
+            return "block"
+
+        maskable_codes = {
+            "EMAIL_ADDRESS",
+            "HARDWARE_DESIGN",
+            "IDENTITY_FIELD",
+            "INTERNAL_DOMAIN",
+            "INTERNAL_NETWORK",
+            "MOBILE_PHONE",
+        }
+        if codes.issubset(maskable_codes):
+            return "redact"
+
+        if all(item.rule.category == "source_code" for item in findings):
+            return "warn"
+        return matrix_action
 
     def _apply_replacements(
         self,
@@ -500,8 +546,10 @@ class DetectionService:
         if code == "EMAIL_ADDRESS":
             local, _, domain = raw.partition("@")
             return f"{local[:2]}***@{domain}" if domain else finding.rule.replacement
-        if code == "MOBILE_PHONE" and len(raw) == 11:
-            return f"{raw[:3]}****{raw[-4:]}"
+        if code == "MOBILE_PHONE":
+            digits = stdlib_re.sub(r"\D", "", raw)
+            if len(digits) == 11:
+                return f"{digits[:3]}****{digits[-4:]}"
         if code == "CN_ID_CARD" and len(raw) == 18:
             return f"{raw[:3]}***********{raw[-4:]}"
         if code == "BANK_CARD":
