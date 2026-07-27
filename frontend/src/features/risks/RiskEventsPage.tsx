@@ -16,7 +16,7 @@ export function RiskEventsPage() {
   return (
     <>
       <PageHeader title="风险事件" description="汇总规则命中、DLP 命中、AI 分类和处置结果，形成可追溯风险闭环。" />
-      <Card className="surface-card" bordered={false}>
+      <Card className="surface-card" variant="borderless">
         <Table
           rowKey="id"
           dataSource={rows}
@@ -33,9 +33,9 @@ export function RiskEventsPage() {
           ]}
         />
       </Card>
-      <Drawer title="风险事件详情" width={460} open={Boolean(selected)} onClose={() => setSelected(null)}>
+      <Drawer title="风险事件详情" size="large" open={Boolean(selected)} onClose={() => setSelected(null)}>
         {selected ? (
-          <Space direction="vertical" size={16} className="drawer-stack">
+          <Space orientation="vertical" size={16} className="drawer-stack">
             <Typography.Text type="secondary">{selected.id}</Typography.Text>
             <div><RiskTag level={selected.riskLevel} /></div>
             <Typography.Paragraph>

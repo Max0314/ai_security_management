@@ -1,13 +1,15 @@
-import { Card, Input, Space, Table, Typography, message } from "antd";
+import { App as AntApp, Card, Input, Space, Table, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { PageHeader } from "../../components/PageHeader";
 import { RiskTag } from "../../components/RiskTag";
-import { api } from "../../lib/api";
+import { api, defaultScanContext } from "../../lib/api";
 import type { ConversationRecord, ScanResult } from "../../types";
 
-const samplePrompt = "请分析客户A资料，token=sk-test-1234567890abcdef，内网地址是 10.8.1.2";
+const samplePrompt =
+  "请分析客户 A 的资料，token=sk-test-1234567890abcdef，内网地址是 10.8.1.2";
 
 export function AuditPage() {
+  const { message } = AntApp.useApp();
   const [rows, setRows] = useState<ConversationRecord[]>([]);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [content, setContent] = useState(samplePrompt);
@@ -18,7 +20,7 @@ export function AuditPage() {
 
   const runScan = async () => {
     try {
-      setScanResult(await api.scan(content));
+      setScanResult(await api.scan(content, defaultScanContext));
     } catch {
       void message.error("检测接口暂不可用");
     }
@@ -26,21 +28,32 @@ export function AuditPage() {
 
   return (
     <>
-      <PageHeader title="会话审计" description="按员工、工具、会话和请求追踪完整 AI 交互，原文查看纳入权限和审计。" />
-      <Card className="surface-card toolbar-card" title="输入侧检测预览" bordered={false}>
-        <Space direction="vertical" className="drawer-stack">
-          <Input.TextArea rows={4} value={content} onChange={(event) => setContent(event.target.value)} />
-          <button className="native-primary-button" onClick={runScan}>运行检测</button>
+      <PageHeader
+        title="审计记录"
+        description="追踪请求、规则命中和处置结果；数据库不保存原始敏感正文。"
+      />
+      <Card className="surface-card toolbar-card" title="快速复核" variant="borderless">
+        <Space orientation="vertical" className="drawer-stack">
+          <Input.TextArea
+            rows={3}
+            value={content}
+            onChange={(event) => setContent(event.target.value)}
+          />
+          <button className="native-primary-button" onClick={runScan}>
+            运行检测
+          </button>
           {scanResult ? (
             <div className="scan-result">
               <RiskTag level={scanResult.riskLevel} />
-              <Typography.Text>处置动作：{scanResult.action}</Typography.Text>
-              <Typography.Text type="secondary">脱敏内容：{scanResult.maskedContent}</Typography.Text>
+              <Typography.Text>处置：{scanResult.actionLabel}</Typography.Text>
+              <Typography.Text type="secondary">
+                脱敏内容：{scanResult.maskedContent}
+              </Typography.Text>
             </div>
           ) : null}
         </Space>
       </Card>
-      <Card className="surface-card page-row" bordered={false}>
+      <Card className="surface-card page-row" variant="borderless">
         <Table
           rowKey="id"
           dataSource={rows}
@@ -48,7 +61,11 @@ export function AuditPage() {
             { title: "会话 ID", dataIndex: "id" },
             { title: "员工", dataIndex: "employeeName" },
             { title: "工具", dataIndex: "toolType" },
-            { title: "风险等级", dataIndex: "riskLevel", render: (level) => <RiskTag level={level} /> },
+            {
+              title: "风险等级",
+              dataIndex: "riskLevel",
+              render: (level) => <RiskTag level={level} />
+            },
             { title: "消息数", dataIndex: "messageCount" },
             { title: "更新时间", dataIndex: "updatedAt" }
           ]}

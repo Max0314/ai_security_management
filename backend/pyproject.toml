@@ -4,10 +4,17 @@ version = "0.1.0"
 description = "Backend API for enterprise AI input-side compliance governance."
 requires-python = ">=3.12"
 dependencies = [
-    "fastapi>=0.115.0",
+    "fastapi>=0.121.0",
     "uvicorn[standard]>=0.30.0",
     "pydantic-settings>=2.5.0",
     "python-multipart>=0.0.9",
+    "sqlalchemy>=2.0.36",
+    "psycopg[binary]>=3.2.3",
+    "alembic>=1.14.0",
+    "regex>=2024.11.6",
+    "python-docx>=1.1.2",
+    "openpyxl>=3.1.5",
+    "pypdf>=5.1.0",
 ]
 
 [project.optional-dependencies]
@@ -21,3 +28,7 @@ dev = [
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+exclude = ["alembic*"]

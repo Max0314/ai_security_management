@@ -15,7 +15,7 @@ export function PluginManagementPage() {
   return (
     <>
       <PageHeader title="插件管理" description="识别员工是否完成 Codex/neocoder 插件安装、钉钉绑定、版本升级和心跳上报。" />
-      <Card className="surface-card toolbar-card" bordered={false}>
+      <Card className="surface-card toolbar-card" variant="borderless">
         <Space wrap>
           <Tag color="blue">Codex 兼容接入</Tag>
           <Tag color="green">neocoder 强制检测</Tag>
@@ -23,7 +23,7 @@ export function PluginManagementPage() {
           <Typography.Text type="secondary">后台以登录绑定、心跳、版本和最近调用时间判断真实启用状态。</Typography.Text>
         </Space>
       </Card>
-      <Card className="surface-card page-row" bordered={false}>
+      <Card className="surface-card page-row" variant="borderless">
         <Table
           rowKey="id"
           dataSource={rows}

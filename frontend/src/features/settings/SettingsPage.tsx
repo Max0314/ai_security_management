@@ -6,7 +6,7 @@ export function SettingsPage() {
     <>
       <PageHeader title="系统设置" description="配置钉钉登录、单域名回调、数据留存、DLP 适配和部署参数。" />
       <div className="settings-grid">
-        <Card className="surface-card" title="钉钉 OAuth" bordered={false}>
+        <Card className="surface-card" title="钉钉 OAuth" variant="borderless">
           <Form layout="vertical">
             <Form.Item label="回调地址">
               <Input value="https://ai-security.example.com/oauth/dingtalk/callback" readOnly />
@@ -16,7 +16,7 @@ export function SettingsPage() {
             </Form.Item>
           </Form>
         </Card>
-        <Card className="surface-card" title="数据留存策略" bordered={false}>
+        <Card className="surface-card" title="数据留存策略" variant="borderless">
           <Descriptions column={1} size="small">
             <Descriptions.Item label="普通会话">90 天</Descriptions.Item>
             <Descriptions.Item label="风险会话">365 天</Descriptions.Item>
